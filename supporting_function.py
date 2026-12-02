@@ -14,6 +14,8 @@ def make_lattice (L, mode = "random", rng=None):
     elif mode == "alternating":
         i, j = np.indices((L, L))
         lattice = np.where((i + j) % 2 == 0, 1, -1)
+    else :
+        raise ValueError("Invalid mode. Choose from 'random', 'up', 'down', or 'alternating'.")
     return lattice
 
 # calculate the total energy (E) and energy per spin (e) of the given lattice

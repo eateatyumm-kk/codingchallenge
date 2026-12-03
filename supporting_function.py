@@ -1,7 +1,17 @@
 import numpy as np
 
-#create LxL matrix
 def make_lattice (L, mode = "random", rng=None):
+    """
+    An L x L lattice of spins (+1 or -1) is created.
+
+    when mode = "random"      : each spin is +1 or -1, with equal probability
+                "up"          : every spin is +1
+                "down"        : every spin is -1
+                "alternating" : checkerboard pattern of +1 and -1
+    rng = optional numpy random generator so that random lattices can be reproduced with a seed.
+    Returns the lattice as a 2D numpy array.
+    """
+
     if mode == "random":
         if rng is None:
             lattice = np.random.choice([-1,1], size=(L,L))
@@ -18,8 +28,15 @@ def make_lattice (L, mode = "random", rng=None):
         raise ValueError("Invalid mode. Choose from 'random', 'up', 'down', or 'alternating'.")
     return lattice
 
-# calculate the total energy (E) and energy per spin (e) of the given lattice
+
 def calc_E_e(lattice, J=1.0, h=0.0):
+    """
+    Calculate the total energy E using Eq. 1 and the energy per spin e = E/N using Eq. 2.
+    Each spin is multiplied by the spin below it and the spin to its right. Thus, every nearest-neighbour pair is counted once.
+    np.roll applies the periodic boundary conditions as it wraps the edges around.
+    Returns E,e.
+    """
+     
     down = np.roll(lattice, -1, axis=0)
     right = np.roll(lattice, -1, axis=1)
     pair_sum = np.sum(lattice * down) + np.sum(lattice * right)
@@ -27,14 +44,26 @@ def calc_E_e(lattice, J=1.0, h=0.0):
     e = E/lattice.size
     return E, e
 
-# calculate the total magnetism (M) and magnetization per spin (m)
+
 def calc_M_m(lattice):
+    """
+    Calculate the total magnetisation M (sum of all spins) and the magnetisation per spin m = M/N using Eq. 2.
+    Returns M, m.
+    """
+
     M = np.sum(lattice)
     m = M/lattice.size
     return M, m
 
-# applying periodic boundary conditions to calculate the energy change due to flipping
+
 def calc_flip_E (lattice, i, j, J=1.0, h=0.0):
+    """
+    Calculate the energy change if the spin at row i, column j is flipped:
+    E_flip = 2 * J * s * (sum of 4 nearest neighbours) + 2 * h * s
+    The neighbours use % L so spins on the edges wrap around, which satisfies the periodic boundary conditions.
+    Returns E_flip.
+    """
+
     L = lattice.shape[0]
     up = lattice[(i-1)% L,j] 
     left = lattice[i, (j-1)% L]
@@ -46,8 +75,15 @@ def calc_flip_E (lattice, i, j, J=1.0, h=0.0):
     E_flip = 2 * J * lattice[i,j] * nn_sum + 2 * h * lattice[i,j]
     return E_flip
 
-# sweep function to perform the Monte Carlo simulation
+
 def run_sweep(s, T, num_sweeps, J=1.0, h=0.0, rng=None):
+    """
+    Run a given number of Monte Carlo sweeps (num_sweeps) at temperature T using the Metropolis-Hastings algorithm.
+    In each sweep, every spin is considered for a flip once. If E_flip <= 0, the flip is always accepted.
+    When E_flip > 0, it flips with the probability exp(-E_flip / T).
+    e and m are recorded at the start and after every sweep.
+    Returns the final lattice, the list of m values, and the list of e values.
+    """
 
     if rng is None:
         rng = np.random.default_rng()

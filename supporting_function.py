@@ -71,7 +71,6 @@ def calc_flip_E (lattice, i, j, J=1.0, h=0.0):
     right = lattice[i, (j+1)% L]
 
     nn_sum = (up + left + down + right)
-    # note : 2 * h * lattice[i,j] is optional 
     E_flip = 2 * J * lattice[i,j] * nn_sum + 2 * h * lattice[i,j]
     return E_flip
 
